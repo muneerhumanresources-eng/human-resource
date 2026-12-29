@@ -728,7 +728,7 @@
         print-color-adjust: exact !important;
       }
 
-      .container, .header, .bottom-nav, .toast, .modal-backdrop, #view-rooms, #view-settings, .report-actions-grid, .meta-bar {
+      .container, .header, .bottom-nav, .toast, .modal-backdrop, #view-rooms, #view-settings, .report-actions-grid, .meta-bar, .report-kpi-grid {
         display: none !important;
       }
 
@@ -952,6 +952,66 @@
         color: #334155;
       }
     }
+  
+    .report-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .r-kpi {
+      background: var(--bg-panel);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 13px;
+      padding: 11px 12px;
+      text-align: center;
+    }
+    .r-kpi .num { font-size: 1.35rem; font-weight: 800; line-height: 1.15; }
+    .r-kpi .lbl { font-size: 0.74rem; color: var(--text-muted); margin-top: 3px; }
+    .report-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .report-card-head h2 { margin-bottom: 0 !important; }
+    .mini-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      background: var(--gold-dim);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 99px;
+    }
+    .maint-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+    .maint-item:last-child { margin-bottom: 0; }
+    .maint-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.18);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    @media (max-width: 768px) {
+      .report-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
   </style>
 </head>
 <body>
@@ -1041,8 +1101,27 @@
         <button class="btn btn-gold" onclick="triggerLuxuryPrint()">🖨️ طباعة / حفظ PDF</button>
       </div>
 
+      <section class="report-kpi-grid">
+        <div class="r-kpi">
+          <div class="num" style="color:var(--gold-light);" id="repTotal">0</div>
+          <div class="lbl">إجمالي الغرف</div>
+        </div>
+        <div class="r-kpi">
+          <div class="num" style="color:var(--vacant);" id="repVacant">0</div>
+          <div class="lbl">فاضي (جاهز)</div>
+        </div>
+        <div class="r-kpi">
+          <div class="num" style="color:var(--occupied);" id="repOccupied">0</div>
+          <div class="lbl">ساكن</div>
+        </div>
+        <div class="r-kpi">
+          <div class="num" style="color:var(--gold-light);" id="repOccRate">0%</div>
+          <div class="lbl">نسبة الإشغال</div>
+        </div>
+      </section>
+
       <section class="report-box">
-        <h2>📊 الكشف التفصيلي المرتبط حسب الطابق</h2>
+        <div class="report-card-head"><h2>📊 الكشف التفصيلي المرتبط حسب الطابق</h2><span class="mini-tag" id="repFloorsTag">0 طوابق</span></div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -1061,7 +1140,7 @@
       </section>
 
       <section class="report-box">
-        <h2>🔢 كشف توضيحي بأرقام الغرف حسب الحالة</h2>
+        <div class="report-card-head"><h2>🔢 كشف توضيحي بأرقام الغرف حسب الحالة</h2><span class="mini-tag">اضغط على الرقم للتعديل</span></div>
         <div class="num-list-grid">
           <div class="num-group-card vacant">
             <div class="num-group-header" style="color:#6ee7b7;">
@@ -1090,7 +1169,7 @@
       </section>
 
       <section class="report-box">
-        <h2>🔧 تفاصيل أعطال وملاحظات غرف الصيانة</h2>
+        <div class="report-card-head"><h2>🔧 تفاصيل أعطال وملاحظات غرف الصيانة</h2><span class="mini-tag" id="repMaintTag">0 غرف</span></div>
         <div id="maintListBox" style="font-size:0.88rem; color:var(--text-muted); line-height:1.9;"></div>
       </section>
     </div>
@@ -1189,7 +1268,7 @@
   <div class="toast" id="toast">تم الحفظ بنجاح!</div>
 
   <script>
-    const STORAGE_KEY = 'hotel_linked_report_app_v6';
+    const STORAGE_KEY = 'hotel_linked_report_app_v8';
 
     let state = {
       hotelName: 'فندق لؤلؤة الروضة المفتي',
@@ -1270,11 +1349,15 @@
       const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hotel_linked_report_app_v5') || localStorage.getItem('hotel_linked_report_app_v4');
       if (saved) {
         try {
-          state = JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          state = Object.assign({}, state, parsed);
         } catch (e) {
           state.rooms = buildDefaultRooms(state.floors, state.roomsPerFloor);
         }
-      } else {
+      }
+      if (!Array.isArray(state.rooms) || state.rooms.length === 0) {
+        state.floors = Math.max(1, parseInt(state.floors, 10) || 4);
+        state.roomsPerFloor = Math.max(1, parseInt(state.roomsPerFloor, 10) || 8);
         state.rooms = buildDefaultRooms(state.floors, state.roomsPerFloor);
       }
       updateHotelNameUI(state.hotelName || 'فندق لؤلؤة الروضة المفتي');
@@ -1508,14 +1591,26 @@
         container.appendChild(section);
       }
 
+      const occRate = total ? Math.round((occupied / total) * 100) : 0;
+      document.getElementById('repTotal').textContent = total;
+      document.getElementById('repVacant').textContent = vacant;
+      document.getElementById('repOccupied').textContent = occupied;
+      document.getElementById('repOccRate').textContent = `${occRate}%`;
+      document.getElementById('repFloorsTag').textContent = `${state.floors} طوابق`;
+      document.getElementById('repMaintTag').textContent = `${maint} غرف`;
+
       const maintListBox = document.getElementById('maintListBox');
       if (maintRooms.length === 0) {
         maintListBox.innerHTML = '✅ لا توجد غرف في الصيانة حالياً.';
       } else {
         maintListBox.innerHTML = maintRooms
           .sort((a, b) => a.number - b.number)
-          .map(r => `• <strong>غرفة ${r.number}</strong> (${r.type}) — ${r.note || 'بدون ملاحظة'}`)
-          .join('<br>');
+          .map(r => `
+            <div class="maint-item" onclick="openRoomModal('${r.id}')" style="cursor:pointer;">
+              <div><strong>غرفة ${r.number}</strong> — ${r.note || 'بدون ملاحظة'}</div>
+              <span class="maint-badge">الطابق ${r.floor} • ${r.type}</span>
+            </div>
+          `).join('');
       }
 
       buildLuxuryPrintSheet(total, vacantRooms, occupiedRooms, maintRooms, printFloorRows);
@@ -1597,8 +1692,7 @@
       const vacantNums = vacantRooms.length ? vacantRooms.map(r => r.number).join('، ') : 'لا يوجد';
       const occupiedNums = occupiedRooms.length ? occupiedRooms.map(r => r.number).join('، ') : 'لا يوجد';
       const maintDetails = maintRooms.length
-        ? maintRooms.map(r => `  - غرفة ${r.number}${r.note ? ' (' + r.note + ')' : ''}`).join('
-')
+        ? maintRooms.map(r => `  - غرفة ${r.number}${r.note ? ' (' + r.note + ')' : ''}`).join('\n')
         : '  - لا توجد غرف صيانة حالياً';
 
       const text = `*تقرير حالة الغرف اليومي - ${state.hotelName}*
@@ -1641,8 +1735,15 @@ ${maintDetails}`;
       }
     };
 
-    loadState();
-    renderAll();
+    try {
+      loadState();
+      renderAll();
+    } catch (err) {
+      console.error(err);
+      showToast('حدث خطأ في تحميل البيانات، تم الاسترجاع');
+      state.rooms = buildDefaultRooms(4, 8);
+      renderAll();
+    }
   </script>
 </body>
 </html>
