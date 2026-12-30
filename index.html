@@ -898,9 +898,8 @@
         border: 1px solid #cbd5e1;
         border-radius: 8px;
         padding: 9px 12px;
-        break-inside: avoid;
-        page-break-inside: avoid;
-        overflow: hidden;
+        break-inside: auto;
+        page-break-inside: auto;
       }
 
       .p-num-box.vacant { border-right: 4px solid #059669; background: #f0fdf4 !important; }
@@ -916,15 +915,15 @@
       }
 
       .p-num-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
+        display: block;
+        line-height: 1.9;
       }
 
       .p-pill {
         font-size: 10.5px;
         font-weight: 700;
         padding: 2px 7px;
+        margin: 0 0 5px 5px;
         border-radius: 5px;
         border: 1px solid #94a3b8;
         background: #ffffff !important;
@@ -1605,7 +1604,7 @@
   <div class="toast" id="toast">تم الحفظ بنجاح!</div>
 
   <script>
-    const STORAGE_KEY = 'hotel_linked_report_app_v13';
+    const STORAGE_KEY = 'hotel_linked_report_app_v14';
 
     let state = {
       hotelName: 'فندق لؤلؤة الروضة المفتي',
@@ -1685,7 +1684,7 @@
     }
 
     function loadState() {
-      const fallbackKeys = [STORAGE_KEY, 'hotel_linked_report_app_v13', 'hotel_linked_report_app_v11', 'hotel_linked_report_app_v10', 'hotel_linked_report_app_v5', 'hotel_linked_report_app_v4'];
+      const fallbackKeys = [STORAGE_KEY, 'hotel_linked_report_app_v14', 'hotel_linked_report_app_v11', 'hotel_linked_report_app_v10', 'hotel_linked_report_app_v5', 'hotel_linked_report_app_v4'];
       const saved = fallbackKeys.map(k => localStorage.getItem(k)).find(Boolean);
       if (saved) {
         try {
@@ -1831,11 +1830,11 @@
 
         <div class="p-section-title" style="break-after:avoid;page-break-after:avoid;">كشف توضيحي بأرقام الغرف حسب الحالة</div>
         <div class="p-nums-grid">
-          <div class="p-num-box vacant">
+          <div class="p-num-box vacant" style="break-inside:avoid;page-break-inside:avoid;">
             <div class="p-num-title" style="color:#065f46;break-after:avoid;page-break-after:avoid;"><span>الغرف الفاضية (الجاهزة)</span><span>${vacantRooms.length} غرفة</span></div>
             <div class="p-num-pills">${pillList(vacantRooms)}</div>
           </div>
-          <div class="p-num-box occupied">
+          <div class="p-num-box occupied" style="break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid;">
             <div class="p-num-title" style="color:#1e40af;break-after:avoid;page-break-after:avoid;"><span>الغرف الساكنة</span><span>${occupiedRooms.length} غرفة</span></div>
             <div class="p-num-pills">${pillList(occupiedRooms)}</div>
           </div>
